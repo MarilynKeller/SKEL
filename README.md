@@ -7,6 +7,11 @@ This repository is part of the code release for the Siggraph Asia 2023 paper "Fr
 [[paper](https://download.is.tue.mpg.de/skel/main_paper.pdf)] [[project page](https://skel.is.tue.mpg.de/)]
 
 ### News
+- **2026/12/01**: SKEL v3 (see [SKEL v3](#skel-v3-release-to-come-soon)):
+  - Improved spine rigging: each vertebra, rib and the sternum moves rigidly.
+  - Improved skeleton template: the bones protrude less through the skin.
+  - Cleaner skeleton template: female and male meshes in vertex correspondence, duplicate vertices removed, left / right symmetric bones, skull mesh is now watertight.
+  - Same skin and joints as v1.1.1: only the skeleton mesh changes, so existing SKEL parameters give the same body.
 - **2025/08/15**: The installation was simplified and the code and dependancies were updated to work on python3.12.
 
 ----
@@ -23,6 +28,7 @@ For more details, please check our Siggraph 2023 paper: [From Skin to Skeleton: 
 - [Installation](#installation)
   - [Set up the environment](#set-up-the-environment)
   - [Downloading SKEL](#downloading-skel)
+  - [SKEL v3](#skel-v3)
   - [Aitviewer](#aitviewer)
   - [SMPL and Mesh package](#smpl-and-mesh-package)
 - [Demos](#demos)
@@ -30,6 +36,7 @@ For more details, please check our Siggraph 2023 paper: [From Skin to Skeleton: 
   - [Shape space](#shape-space)
   - [Rigging](#rigging)
   - [SKEL sequence](#skel-sequence)
+  - [Web viewer](#web-viewer)
   - [Aligning SKEL to SMPL mesh](#aligning-skel-to-a-smpl-mesh)
   - [Aligning SKEL to SMPL sequences](#aligning-skel-to-smpl-sequences)
 - [Acknoledgments](#acknoledgments)
@@ -102,6 +109,27 @@ SKEL/ # Root of the repository
         └── ...
 
 ```
+
+### SKEL v3 (Release to come soon)
+
+In SKEL v3, each vertebra, rib and the sternum of the skeleton mesh moves rigidly (see `skel/rigid_spine.py`). Place the v3 model files in `data/skel/v3/`:
+
+```
+SKEL/
+└── data/
+    └── skel/
+        └── v3/
+            ├── skel_female_v3.0.2.pkl
+            └── skel_male_v3.0.2.pkl
+```
+
+and load them with:
+```python
+from skel.skel_model import SKEL
+skel = SKEL(gender='female', version='3.0.2')
+```
+Without `version`, `SKEL(gender)` loads the released model v1.1.1 as before.
+
 For running the demos other than the quickstart you will need the following.
 
 ### SMPLH and MPI Mesh package
@@ -214,6 +242,16 @@ To visualize the SMPL sequence alongside :
 ```shell
 python examples/skel_sequence.py /path/to/skel_models_v1.0/sample_motion/01_01_poses_skel.pkl -z --smpl_seq /path/to/skel_models_v1.0/sample_motion/01_01_poses.npz
 ```
+
+### Web viewer
+A browser viewer to change the shape and pose parameters of SKEL, show the skinning weights and joints, and play the sample motion. It runs on a remote machine through SSH port forwarding. This viewer was developped with Claude code.
+
+```shell
+pip install aiohttp
+python webviewer/server.py    # then open http://127.0.0.1:8090
+```
+
+See [webviewer/README.md](webviewer/README.md) for the options.
 
 ## Aligning SKEL to a SMPL mesh
 

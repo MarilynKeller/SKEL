@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SKEL Viewer</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦴</text></svg>">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header id="topbar">
+    <span class="brand">SKEL viewer</span>
+    <span id="status-dot" class="status-dot" title="Server connection"></span>
+    <span id="stats" class="stats"></span>
+  </header>
+  <div id="app">
+    <aside id="display-panel" class="panel"></aside>
+    <main id="viewport">
+      <canvas id="canvas"></canvas>
+      <div id="labels"></div>
+      <div id="view-buttons"></div>
+      <div id="overlay" class="visible">
+        <div class="spinner"></div>
+        <span id="overlay-text">Connecting…</span>
+      </div>
+      <div id="toasts"></div>
+    </main>
+    <aside id="controls-panel" class="panel"></aside>
+  </div>
+  <script type="module" src="/static/app.js"></script>
+  <script>
+    // app.js sets this flag once its imports have loaded.
+    setTimeout(function () {
+      if (!window.skelViewerStarted) {
+        document.getElementById("overlay-text").textContent =
+          "The viewer scripts did not load. Try a hard refresh (Ctrl+Shift+R). The page needs internet access to load three.js.";
+        document.querySelector("#overlay .spinner").style.display = "none";
+      }
+    }, 8000);
+  </script>
+</body>
+</html>

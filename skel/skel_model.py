@@ -20,6 +20,7 @@ from scipy.sparse import coo_matrix
 from skel.joints_def import curve_torch_3d, left_scapula, right_scapula
 from skel.osim_rot import ConstantCurvatureJoint, CustomJoint, EllipsoidJoint, PinJoint, WalkerKnee
 from skel.utils import build_homog_matrix, rotation_matrix_from_vectors, sparce_coo_matrix2tensor, with_zeros, matmul_chain
+from skel.rigid_spine import RigidSpine
 from dataclasses import dataclass, fields
 
 from skel.kin_skel import scaling_keypoints, pose_param_names, smpl_joint_corresp
@@ -77,7 +78,15 @@ class SKEL(nn.Module):
 
     num_betas = 10
     
-    def __init__(self, gender, model_path=None, custom_joint_reg_path=None, **kwargs):
+    def __init__(self, gender, model_path=None, custom_joint_reg_path=None, version=None, **kwargs):
+        """
+        params
+            gender : str, 'male' or 'female'
+            model_path : str, folder of the model files. By default data/skel for v1.1.1 and data/skel/v3 for v3.
+            custom_joint_reg_path : str, path to a custom joint regressor (pickle of a Nj x Ns matrix)
+            version : str, None loads the released model skel_{gender}.pkl (v1.1.1).
+                      A version like '3.0.2' loads skel_{gender}_v{version}.pkl
+        """
         super(SKEL, self).__init__()
 
         if gender not in ['male', 'female']:
@@ -85,18 +94,22 @@ class SKEL(nn.Module):
 
         self.gender = gender
         
-        if model_path is None:
-            skel_file = os.path.join(cg.skel_folder, f"skel_{gender}.pkl")
+        if version is None:
+            # Released model, v1.1.1
+            skel_file = os.path.join(model_path or cg.skel_folder, f"skel_{gender}.pkl")
         else:
-            skel_file = os.path.join(model_path, f"skel_{gender}.pkl")
+            # SKEL v3, the version is in the file name
+            skel_file = os.path.join(model_path or cg.skel_v3_folder, f"skel_{gender}_v{version}.pkl")
         assert os.path.exists(skel_file), f"Skel model file {skel_file} does not exist"
         
         skel_data = pkl.load(open(skel_file, 'rb'))
         
         # Check that the version of the skel model is compatible with this loader
         assert 'version' in skel_data, f"Expected version 1.1.1 of the SKEL picke. Please download the latest skel pkl versions from https://skel.is.tue.mpg.de/download.html"
-        version = skel_data['version']
-        assert version == '1.1.1', f"Expected version 1.1.1, got {version}. Please download the latest skel pkl versions from https://skel.is.tue.mpg.de/download.html"
+        file_version = skel_data['version']
+        assert file_version == '1.1.1' or file_version.startswith('3.'), f"Expected version 1.1.1 or 3.x, got {file_version}. Please download the latest skel pkl versions from https://skel.is.tue.mpg.de/download.html"
+        assert version is None or file_version == version, f"The file {skel_file} holds version {file_version}, expected {version}"
+        self.version = file_version
 
         self.num_betas = 10
         self.num_q_params = 46
@@ -136,7 +149,13 @@ class SKEL(nn.Module):
 
         # Skeleton model skinning weights
         self.register_buffer('skel_weights', sparce_coo_matrix2tensor(skel_data['skel_weights']))        
-        self.register_buffer('skel_weights_rigid', sparce_coo_matrix2tensor(skel_data['skel_weights_rigid']))        
+        self.register_buffer('skel_weights_rigid', sparce_coo_matrix2tensor(skel_data['skel_weights_rigid']))
+
+        # SKEL v3: the vertebrae, ribs and sternum are posed as rigid pieces (see skel/rigid_spine.py)
+        # v1.1.1 has no rigid pieces, the whole skeleton mesh is posed with the skinning weights skel_weights
+        self.rigid_spine = None
+        if 'skel_piece_binding' in skel_data:
+            self.rigid_spine = RigidSpine(skel_data)
         
         # Kinematic tree of the model
         self.register_buffer('kintree_table', torch.from_numpy(skel_data['osim_kintree_table'].astype(np.int64)))
@@ -440,6 +459,7 @@ class SKEL(nn.Module):
         # ------- Pose dependant blend shapes ----------
         if pose_dep_bs is False:
                 v_shaped_pd = v_shaped
+                pose_offsets = torch.zeros_like(v_shaped)
         else:
             # Note : Those should be retrained for SKEL as the SKEL joints location are different from SMPL.
             # But the current version lets use get decent pose dependant deformations for the shoulders, belly and knies
@@ -529,6 +549,10 @@ class SKEL(nn.Module):
             # Compute and apply the bone per vertex transformation to posed space
             T = torch.einsum('vj,bjlm->bvlm', self.skel_weights.to_dense(), G_skel) # (B, Nk, 4, 4)
             skel_v_posed = torch.matmul(T, skel_v_align.unsqueeze(-1))[:, :, :3, 0]
+            
+            # SKEL v3: replace the posed vertices of the vertebrae, ribs and sternum by their rigid posing
+            if self.rigid_spine is not None:
+                skel_v_posed = self.rigid_spine(skel_v_posed, G_skel, skel_v_align)
             
             skel_trans = skel_v_posed + trans[:,None,:]
             
