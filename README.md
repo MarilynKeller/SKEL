@@ -1,7 +1,5 @@
 ## SKEL
 
-<img src="assets/Ypose_highres.png" alt="Image Description" style="width: 200px;" />
-
 <img src="assets/webviewer.png" alt="SKEL web viewer" style="width: 100%;" />
 
 This repository is part of the code release for the Siggraph Asia 2023 paper "From Skin to Skeleton: Towards Biomechanically Accurate 3D Digital Humans". 
