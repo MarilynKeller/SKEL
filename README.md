@@ -2,6 +2,8 @@
 
 <img src="assets/Ypose_highres.png" alt="Image Description" style="width: 200px;" />
 
+<img src="assets/webviewer.png" alt="SKEL web viewer" style="width: 100%;" />
+
 This repository is part of the code release for the Siggraph Asia 2023 paper "From Skin to Skeleton: Towards Biomechanically Accurate 3D Digital Humans". 
 
 [[paper](https://download.is.tue.mpg.de/skel/main_paper.pdf)] [[project page](https://skel.is.tue.mpg.de/)]
@@ -13,6 +15,7 @@ This repository is part of the code release for the Siggraph Asia 2023 paper "Fr
   - Cleaner skeleton template: female and male meshes in vertex correspondence, duplicate vertices removed, left / right symmetric bones, skull mesh is now watertight.
   - Pose dependent blend shapes retrained for SKEL.
   - Improved skin weights: neck, shoulder blade, ankle, foot and wrist, stray weights removed.
+  - Web viewer: change the shape and pose, show the skinning weights and joints, play the sample motion and switch between model versions in the browser (see [Web viewer](#web-viewer)).
   - Same joints as v1.1.1, so existing SKEL parameters give the same joint locations; the posed skin changes with the new blend shapes and skin weights 
 - **2025/08/15**: The installation was simplified and the code and dependancies were updated to work on python3.12.
 
