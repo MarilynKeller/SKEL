@@ -85,7 +85,7 @@ class SKEL(nn.Module):
             model_path : str, folder of the model files. By default data/skel for v1.1.1 and data/skel/v3 for v3.
             custom_joint_reg_path : str, path to a custom joint regressor (pickle of a Nj x Ns matrix)
             version : str, None loads the released model skel_{gender}.pkl (v1.1.1).
-                      A version like '3.0.2' loads skel_{gender}_v{version}.pkl
+                      A version like '3.0.2' or '3.1.0' loads skel_{gender}_v{version}.pkl
         """
         super(SKEL, self).__init__()
 
@@ -130,6 +130,13 @@ class SKEL(nn.Module):
         # Shape corrective blend shapes
         self.register_buffer('shapedirs', torch.FloatTensor(np.array(skel_data['shapedirs'][:,:,:self.num_betas])))
         self.register_buffer('posedirs', torch.FloatTensor(np.array(skel_data['posedirs'])))
+        # Pose blend shapes. Every file has SMPL's posedirs, on the SMPL joint rotations (each SKEL bone mapped to an
+        # SMPL joint by kin_skel.smpl_joint_corresp). From v3.1, skel_posedirs: learned on SKEL's own 23 bone rotations
+        # from the pose parameters (pose_offsets), used instead when present. posedirs stays SMPL's so that older
+        # loaders, which ignore skel_posedirs, still give v3.0's pose blend shapes.
+        self.posedirs_type = 'skel' if 'skel_posedirs' in skel_data else 'smpl'
+        if self.posedirs_type == 'skel':
+            self.register_buffer('skel_posedirs', torch.FloatTensor(np.array(skel_data['skel_posedirs'])))
         
         # Model sparse joints regressor, regresses joints location from a mesh
         self.register_buffer('J_regressor', sparce_coo_matrix2tensor(skel_data['J_regressor']))
@@ -250,6 +257,26 @@ class SKEL(nn.Module):
         return Rp, tp
     
         
+    def pose_offsets(self, poses, Rp=None):
+        """ Pose blend shapes of a model file with skel_posedirs (v3.1+).
+        params
+            poses : B x 46, SKEL pose parameters
+            Rp : B x Nj x 3 x 3, optional, the rotations of pose_params_to_rot(poses) if already computed
+        return
+            pose_offsets : B x Ns x 3, offsets of the skin template vertices (rest pose)
+        """
+        assert self.posedirs_type == 'skel', "pose_offsets needs a model file with skel_posedirs (v3.1+)"
+        B = poses.shape[0]
+        Ns = self.skin_template_v.shape[0]
+        # Rotation of each bone relative to its parent, given by the pose parameters
+        if Rp is None:
+            Rp, _ = self.pose_params_to_rot(poses) # BxNjx3x3
+        # Features: the 23 bone rotations minus the identity (the pelvis, global orientation, left out)
+        ident = torch.eye(3, dtype=Rp.dtype, device=Rp.device)
+        pose_feature = (Rp[:, 1:] - ident).reshape(B, -1) # Bx207
+        # Linear in the features
+        return torch.matmul(pose_feature, self.skel_posedirs.view(Ns*3, -1).T).view(B, Ns, 3) # BxNsx3
+
     def params_name_to_index(self, param_name):
         
         assert param_name in pose_param_names
@@ -267,6 +294,7 @@ class SKEL(nn.Module):
             skelemesh : bool, if True, returns the skeleton vertices. The skeleton mesh is heavy so to fit on GPU memory, set to False when not needed.
             dJ : B x 24 x 3 tensor of the offset of the joints location from the anatomical regressor. If None, the offset is set to 0.
             pose_dep_bs : bool, if True (default), applies the pose dependant blend shapes. If False, the pose dependant blend shapes are not applied.
+                          Up to v3.0.x they are SMPL's; from v3.1 they are learned on SKEL's bones (skel_posedirs, see pose_offsets).
         
         return SKELOutput class with the following fields:
             betas : Bx10 tensor of shape parameters
@@ -460,6 +488,10 @@ class SKEL(nn.Module):
         if pose_dep_bs is False:
                 v_shaped_pd = v_shaped
                 pose_offsets = torch.zeros_like(v_shaped)
+        elif self.posedirs_type == 'skel':
+            # Learned on SKEL's own bone rotations (v3.1+): a function of the pose parameters only
+            pose_offsets = self.pose_offsets(poses, Rp) # BxNsx3
+            v_shaped_pd = v_shaped + pose_offsets
         else:
             # Note : Those should be retrained for SKEL as the SKEL joints location are different from SMPL.
             # But the current version lets use get decent pose dependant deformations for the shoulders, belly and knies

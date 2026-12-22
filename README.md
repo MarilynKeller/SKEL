@@ -7,11 +7,13 @@ This repository is part of the code release for the Siggraph Asia 2023 paper "Fr
 [[paper](https://download.is.tue.mpg.de/skel/main_paper.pdf)] [[project page](https://skel.is.tue.mpg.de/)]
 
 ### News
-- **2026/12/01**: SKEL v3 (see [SKEL v3](#skel-v3-release-to-come-soon)):
-  - Improved spine rigging: each vertebra, rib and the sternum moves rigidly.
+- **2026/12/22**: SKEL v3 (see [SKEL v3](#skel-v3-release-to-come-soon)):
+  - Improved vertebra rigging: each vertebra, rib and the sternum moves rigidly.
   - Improved skeleton template: the bones protrude less through the skin.
   - Cleaner skeleton template: female and male meshes in vertex correspondence, duplicate vertices removed, left / right symmetric bones, skull mesh is now watertight.
-  - Same skin and joints as v1.1.1: only the skeleton mesh changes, so existing SKEL parameters give the same body.
+  - Pose dependent blend shapes retrained for SKEL.
+  - Improved skin weights: neck, shoulder blade, ankle, foot and wrist, stray weights removed.
+  - Same joints as v1.1.1, so existing SKEL parameters give the same joint locations; the posed skin changes with the new blend shapes and skin weights 
 - **2025/08/15**: The installation was simplified and the code and dependancies were updated to work on python3.12.
 
 ----
@@ -119,6 +121,8 @@ SKEL/
 └── data/
     └── skel/
         └── v3/
+            ├── skel_female_v3.1.0.pkl
+            ├── skel_male_v3.1.0.pkl
             ├── skel_female_v3.0.2.pkl
             └── skel_male_v3.0.2.pkl
 ```
@@ -126,7 +130,7 @@ SKEL/
 and load them with:
 ```python
 from skel.skel_model import SKEL
-skel = SKEL(gender='female', version='3.0.2')
+skel = SKEL(gender='female', version='3.1.0')
 ```
 Without `version`, `SKEL(gender)` loads the released model v1.1.1 as before.
 

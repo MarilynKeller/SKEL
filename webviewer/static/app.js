@@ -31,7 +31,7 @@ const POSE_GROUPS = [
 // ---------------------------------------------------------------- state
 const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } })();
 const display = { ...DEFAULT_DISPLAY, ...(saved.display || {}) };
-const params = { version: saved.version || null, gender: saved.gender || null, betas: saved.betas || null, pose: saved.pose || null, limits: !!saved.limits };
+const params = { version: saved.version || null, gender: saved.gender || null, betas: saved.betas || null, pose: saved.pose || null, limits: saved.limits ?? true };   // clamp to joint limits: on unless turned off
 let info = null;          // the server's init message
 // A SKEL sequence played on the model (Motion section). Not kept across reloads.
 const motion = {

@@ -1,6 +1,6 @@
 # SKEL web viewer
 
-A minimal browser viewer for SKEL: the model in 3D in the middle, display options on the left, and the
+A minimal browser viewer for SKEL developped by CLAUDE code: the model in 3D in the middle, display options on the left, and the
 sex, shape (β) and pose (q) controls on the right. The model runs in Python (`server.py`); the page
 (three.js, loaded from a CDN) only draws what the server sends.
 
@@ -12,12 +12,12 @@ python webviewer/server.py     # then open http://127.0.0.1:8090
 ```
 
 Options: `--port 8090`, `--device cpu|cuda` (default `cpu`, a few tens of ms per update), `--host 0.0.0.0`
-to serve to other machines, `--version 3.0.2` to open SKEL v3 (default `1.1.1`, the released
+to serve to other machines, `--version 3.1.0` to open SKEL v3 (default `1.1.1`, the released
 model; `latest` for the newest version), `--motion-dir <folder>` for the sequences the page can play
 (default `data/skel/sample_motion`). Over SSH, forward the port: `ssh -L 8090:localhost:8090 <host>`.
 
 The SKEL files are read from `data/skel/skel_{female,male}.pkl` (see `fetch_skel.sh`) and, for v3,
-`data/skel/v3/skel_{female,male}_v3.0.2.pkl`.
+`data/skel/v3/skel_{female,male}_v{version}.pkl` (every version found there can be picked on the page).
 
 ## Page
 
@@ -37,8 +37,8 @@ The SKEL files are read from `data/skel/skel_{female,male}.pkl` (see `fetch_skel
     when the server is slower than the sequence (hide the skeleton for a smoother playback). Moving a pose
     slider pauses it. The sequence plays on whichever model version is selected
   - Shape: the 10 β, random (β ~ N(0, 1)) and reset
-  - Pose: the 46 q, grouped by body part, in degrees. *Clamp to joint limits* restricts the sliders to
-    `pose_limits` of `skel/kin_skel.py`. Double-click a slider to reset it
+  - Pose: the 46 q, grouped by body part, in degrees. *Clamp to joint limits* (on by default) restricts the sliders
+    to `pose_limits` of `skel/kin_skel.py`. Double-click a slider to reset it
   - Export: copy `{version, gender, betas, pose}` (pose in radians) as JSON, plus `{motion, frame, trans, z_up}`
     while a motion is loaded
 - **Viewport**: orbit (left drag), pan (right drag), zoom (wheel); Front / Side / Back / Top / Fit views

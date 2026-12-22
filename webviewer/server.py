@@ -2,7 +2,7 @@
 
     python webviewer/server.py                # http://127.0.0.1:8090
     python webviewer/server.py --device cuda --port 8090
-    python webviewer/server.py --version 3.0.2  # open SKEL v3 (data/skel/v3), switchable on the page
+    python webviewer/server.py --version 3.1.0  # open SKEL v3 (data/skel/v3), switchable on the page
     python webviewer/server.py --motion-dir path/to/sequences   # SKEL sequences to play (default data/skel/sample_motion)
 
 Forward the port when running over SSH (ssh -L 8090:localhost:8090 <host>).
