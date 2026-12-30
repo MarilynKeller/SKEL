@@ -32,10 +32,16 @@ def compute_anchor_trans(trans, trans_init):
     return trans_loss 
 
 def compute_time_loss(poses):
-    
+    if poses.shape[0] < 2:
+        # No temporal differences. Keep the zero connected to autograd.
+        return poses[:0].sum()
+
     with torch.no_grad():
         pose_range = torch.max(poses, dim=0).values - torch.min(poses, dim=0).values
-    pose_delta = (poses[1:] - poses[:-1])/pose_range
+        static = pose_range == 0
+    # Exclude stationary coordinates from both the loss and its gradient.
+    pose_delta = (poses[1:] - poses[:-1]) / pose_range.masked_fill(static, 1)
+    pose_delta = pose_delta.masked_fill(static, 0)
     time_loss = torch.linalg.norm(pose_delta, ord=2)
     return time_loss
 
