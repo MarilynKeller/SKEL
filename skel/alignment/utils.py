@@ -42,11 +42,9 @@ def load_smpl_seq(smpl_seq_path, gender=None, straighten_hands=False):
     if 'gender' not in data_dict:
         assert gender is not None, f"The provided SMPL data dictionary does not contain gender, you need to pass it in command line"
         data_fixed['gender'] = gender
-    elif not isinstance(data_dict['gender'], str):
-            # In some npz, the gender type happens to be: array('male', dtype='<U4'). So we convert it to string
-            data_fixed['gender'] = str(data_dict['gender'])
     else:
-        data_fixed['gender'] = gender
+        # Pickles may store a string, while NPZ files use a scalar array.
+        data_fixed['gender'] = str(data_dict['gender'])
             
     # convert tensors to numpy arrays 
     for key, val in data_dict.items():
